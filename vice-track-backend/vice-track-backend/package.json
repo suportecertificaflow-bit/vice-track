@@ -1,0 +1,1 @@
+{"description":"Plataforma particular de traqueamento Meta Ads — UTMs, campanhas em tempo real, gastos e webhooks de vendas","engines":{"node":">=18"},"name":"vice-track","private":true,"scripts":{"start":"node server.js"},"type":"module","version":"1.0.0"}

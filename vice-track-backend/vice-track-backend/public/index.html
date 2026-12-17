@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vice Track — Traqueamento Meta Ads</title>
+<style>
+  :root{--pink:#ff2d9b;--cyan:#00f0ff;--purple:#7b2ff7;--bg:#0b0618;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.14);--txt:#f5f0ff;--mut:#b9a8d9}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,sans-serif;color:var(--txt);background:
+    radial-gradient(900px 500px at 85% -10%,rgba(255,45,155,.35),transparent 60%),
+    radial-gradient(800px 500px at -10% 10%,rgba(0,240,255,.22),transparent 60%),
+    linear-gradient(180deg,#160a2e 0%,#0b0618 55%,#05030d 100%);min-height:100vh}
+  header{padding:22px 20px 6px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;max-width:1280px;margin:auto}
+  .logo{font-size:30px;font-weight:900;letter-spacing:.5px;font-style:italic;background:linear-gradient(90deg,var(--cyan),var(--pink),#ffb347);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+  .logo small{display:block;font-size:11px;letter-spacing:3px;font-style:normal;color:var(--mut);-webkit-text-fill-color:var(--mut)}
+  .wrap{max-width:1280px;margin:auto;padding:14px 20px 40px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(6px)}
+  .kpi b{font-size:24px;display:block}
+  .kpi span{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:1px}
+  .pos{color:#3dff9e}.neg{color:#ff5c7a}
+  h2{font-size:16px;margin:22px 0 10px;letter-spacing:.4px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left;white-space:normal}
+  th{color:var(--mut);font-weight:600;text-transform:uppercase;font-size:11px;letter-spacing:.6px}
+  .scroll{overflow-x:auto}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+  input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--txt);margin:4px 0 10px}
+  label{font-size:12px;color:var(--mut)}
+  button{background:linear-gradient(90deg,var(--purple),var(--pink));color:#fff;border:0;padding:10px 16px;border-radius:999px;font-weight:700;cursor:pointer}
+  button.ghost{background:transparent;border:1px solid var(--line)}
+  code{display:block;background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;word-break:break-all;margin:6px 0}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;border:1px solid var(--line)}
+  .pill.ok{color:#3dff9e;border-color:#3dff9e}.pill.warn{color:#ffb347;border-color:#ffb347}
+  .sale{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .mut{color:var(--mut);font-size:12px}
+  .sun{height:8px;border-radius:99px;background:linear-gradient(90deg,var(--cyan),var(--pink),#ffb347);margin:10px 0 2px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">VICE TRACK<small>LEONIDA ADS INTELLIGENCE</small></div>
+  <div>
+    <span id="metaPill" class="pill warn">Meta: verificando…</span>
+    <button class="ghost" onclick="syncMeta()">Sincronizar Meta</button>
+    <button onclick="load()">Atualizar</button>
+  </div>
+</header>
+<div class="wrap">
+  <div class="sun"></div>
+  <div class="kpis" id="kpis"></div>
+
+  <h2>Campanhas — gasto × receita atribuída</h2>
+  <div class="card scroll"><table id="campTable"></table></div>
+  <p class="mut" id="unattributed"></p>
+
+  <div class="grid">
+    <div>
+      <h2>Vendas recentes</h2>
+      <div class="card" id="sales"></div>
+    </div>
+    <div>
+      <h2>Gerador de UTM (Meta Ads)</h2>
+      <div class="card">
+        <label>URL da página de vendas</label><input id="uBase" placeholder="https://suapagina.com/oferta">
+        <label>utm_source</label><input id="uSource" value="facebook">
+        <label>utm_medium</label><input id="uMedium" value="cpc">
+        <label>utm_campaign</label><input id="uCampaign" value="{{campaign.id}}">
+        <label>utm_content</label><input id="uContent" value="{{ad.id}}">
+        <label>utm_term</label><input id="uTerm" value="{{adset.id}}">
+        <button onclick="buildUtm()">Gerar link</button>
+        <code id="utmOut">Cole no campo "Parâmetros de URL" do anúncio</code>
+        <p class="mut">Usando <b>{{campaign.id}}</b> a venda casa sozinha com a campanha certa, mesmo se você renomear a campanha depois.</p>
+      </div>
+    </div>
+  </div>
+
+  <h2>Integrações</h2>
+  <div class="grid">
+    <div class="card">
+      <b>Script de UTMs (cole na sua página)</b>
+      <code id="scriptTag"></code>
+      <button class="ghost" onclick="copyText(document.getElementById('scriptTag').textContent)">Copiar script</button>
+    </div>
+    <div class="card">
+      <b>Webhooks — cole na sua plataforma de vendas</b>
+      <div id="hooks"></div>
+    </div>
+  </div>
+  <p class="mut" id="updatedAt"></p>
+</div>
+<script>
+const BRL = n => (n==null?'—':'R$ '+Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}));
+const NUM = n => (n==null?'—':Number(n).toLocaleString('pt-BR'));
+async function load(){
+  const d = await (await fetch('/api/dashboard')).json();
+  const k = d.kpis;
+  document.getElementById('kpis').innerHTML = [
+    ['Gasto Meta', BRL(k.spend)], ['Receita', BRL(k.revenue)],
+    ['Lucro', '<span class="'+(k.profit>=0?'pos':'neg')+'">'+BRL(k.profit)+'</span>'],
+    ['Vendas', NUM(k.sales)], ['ROAS', k.roas==null?'—':k.roas+'x'],
+    ['CPA', BRL(k.cpa)], ['Ticket médio', BRL(k.ticket)],
+    ['Checkouts', NUM(k.checkouts)], ['Pageviews', NUM(k.pageviews)],
+  ].map(x=>'<div class="card kpi"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join('');
+  const head = '<tr><th>Campanha</th><th>Gasto</th><th>Impressões</th><th>Cliques</th><th>CTR</th><th>CPC</th><th>Vendas</th><th>Receita</th><th>CPA</th><th>ROAS</th><th>Lucro</th></tr>';
+  const rows = d.campaigns.map(c=>'<tr><td>'+(c.campaignName||c.campaignId||'—')+'<div class="mut">'+(c.campaignId||'')+'</div></td><td>'+BRL(c.spend)+'</td><td>'+NUM(c.impressions)+'</td><td>'+NUM(c.clicks)+'</td><td>'+(c.ctr?c.ctr.toFixed(2)+'%':'—')+'</td><td>'+BRL(c.cpc)+'</td><td>'+c.sales+'</td><td>'+BRL(c.revenue)+'</td><td>'+BRL(c.cpa)+'</td><td>'+(c.roas==null?'—':c.roas+'x')+'</td><td class="'+(c.profit>=0?'pos':'neg')+'">'+BRL(c.profit)+'</td></tr>').join('');
+  document.getElementById('campTable').innerHTML = head + (rows || '<tr><td colspan="11" class="mut">Nenhuma campanha ainda — configure o Meta no .env e clique em Sincronizar, ou importe campanhas.</td></tr>');
+  document.getElementById('unattributed').textContent = d.unattributed.sales ? ('Vendas sem campanha identificada: '+d.unattributed.sales+' ('+BRL(d.unattributed.revenue)+') — confira se o link do anúncio tem utm_campaign={{campaign.id}}') : '';
+  document.getElementById('sales').innerHTML = d.recentSales.length ? d.recentSales.map(s=>'<div class="sale"><div><b>'+BRL(s.value)+'</b> · '+s.product+'<div class="mut">'+s.platform+' · '+s.status+' · '+(s.utms.utm_campaign||'sem utm')+'</div></div><div class="mut">'+new Date(s.createdAt).toLocaleString('pt-BR')+'</div></div>').join('') : '<p class="mut">Nenhuma venda recebida ainda. Configure o webhook abaixo e faça uma venda teste.</p>';
+  const mp = document.getElementById('metaPill');
+  if (d.meta.configured && !d.meta.error) { mp.className='pill ok'; mp.textContent='Meta: conectado · '+new Date(d.meta.lastSync).toLocaleTimeString('pt-BR'); }
+  else { mp.className='pill warn'; mp.textContent='Meta: '+(d.meta.error||'não configurado'); }
+  document.getElementById('updatedAt').textContent = 'Atualizado em '+new Date(d.generatedAt).toLocaleString('pt-BR')+' · atualiza sozinho a cada 30s';
+}
+async function syncMeta(){
+  const r = await fetch('/api/meta/sync',{method:'POST'});
+  const j = await r.json();
+  alert(j.ok ? 'Meta sincronizado!' : 'Não sincronizou: '+(j.meta?.error||'erro'));
+  load();
+}
+function buildUtm(){
+  const base = document.getElementById('uBase').value.trim() || 'https://suapagina.com/oferta';
+  const q = new URLSearchParams({
+    utm_source: document.getElementById('uSource').value,
+    utm_medium: document.getElementById('uMedium').value,
+    utm_campaign: document.getElementById('uCampaign').value,
+    utm_content: document.getElementById('uContent').value,
+    utm_term: document.getElementById('uTerm').value,
+    placement: '{{placement}}'
+  });
+  document.getElementById('utmOut').textContent = base + (base.includes('?')?'&':'?') + q.toString().replaceAll('%7B','{').replaceAll('%7D','}');
+}
+function copyText(t){ navigator.clipboard.writeText(t); }
+const origin = location.origin;
+document.getElementById('scriptTag').textContent = '<script src="'+origin+'/track.js" data-endpoint="'+origin+'"><\/script>';
+document.getElementById('hooks').innerHTML = ['hotmart','kiwify','kirvano','cakto','braip','perfectpay','generic'].map(p=>'<div class="mut" style="text-transform:capitalize">'+p+'</div><code>'+origin+'/webhook/'+p+'</code>').join('');
+load(); setInterval(load, 30000);
+</script>
+</body>
+</html>
