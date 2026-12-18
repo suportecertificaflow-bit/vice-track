@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizeSale } from './lib/normalize.js';
+import { INDEX_HTML, TRACK_JS } from './lib/assets.js';
 import { syncMeta, metaConfigured } from './lib/meta.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -206,6 +207,16 @@ function authorized(req) {
 }
 
 export async function handler(req, res) {
+  try {
+    await route(req, res);
+  } catch (e) {
+    console.error('Vice Track erro:', e);
+    if (!res.headersSent) sendJson(res, 500, { ok: false, error: String(e && e.message || e) });
+    else res.end();
+  }
+}
+
+async function route(req, res) {
   await ensureDb();
   const url = new URL(req.url, 'http://localhost');
   const p = url.pathname;
@@ -216,11 +227,11 @@ export async function handler(req, res) {
 
   if (p === '/' || p === '/index.html') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    return res.end(fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8'));
+    return res.end(INDEX_HTML);
   }
   if (p === '/track.js') {
     res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
-    return res.end(fs.readFileSync(path.join(__dirname, 'public', 'track.js'), 'utf8'));
+    return res.end(TRACK_JS);
   }
   if (p === '/api/health') return sendJson(res, 200, { ok: true, metaConfigured: metaConfigured(), storage: (UPSTASH_URL && UPSTASH_TOKEN) ? 'upstash' : 'file', sales: db.sales.length, campaigns: db.campaigns.length });
 
